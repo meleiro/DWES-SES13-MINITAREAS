@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini Tasks (Paginación)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 12px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+    input, select, button { padding: 8px; }
+    ul { padding-left: 18px; }
+    li.done { text-decoration: line-through; opacity: .6; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; margin-top: 12px; }
+    .pager { display:flex; gap:10px; align-items:center; margin-top: 12px; }
+    small { opacity: .75; }
+  </style>
+</head>
+<body>
+
+  <h2>Mini Tasks</h2>
+  <small>La “vista” solo sirve para visualizar paginación/filtros. La lógica está en la API (/api/tasks).</small>
+
+  <div class="card">
+    <h3>Crear tarea</h3>
+    <div class="row">
+      <div>
+        <label>Título</label><br />
+        <input id="newTitle" placeholder="Ej: Comprar pan" />
+      </div>
+      <div>
+        <label>Prioridad</label><br />
+        <select id="newPriority">
+          <option value="baja">baja</option>
+          <option value="media" selected>media</option>
+          <option value="alta">alta</option>
+        </select>
+      </div>
+      <button id="btnCreate">Crear</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Filtros + paginación</h3>
+    <div class="row">
+      <div>
+        <label>Buscar</label><br />
+        <input id="q" placeholder="contiene..." />
+      </div>
+      <div>
+        <label>Estado</label><br />
+        <select id="done">
+          <option value="">Todos</option>
+          <option value="false">Pendientes</option>
+          <option value="true">Hechas</option>
+        </select>
+      </div>
+      <div>
+        <label>Prioridad</label><br />
+        <select id="priority">
+          <option value="">Todas</option>
+          <option value="baja">baja</option>
+          <option value="media">media</option>
+          <option value="alta">alta</option>
+        </select>
+      </div>
+      <div>
+        <label>Por página</label><br />
+        <select id="limit">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+        </select>
+      </div>
+      <button id="btnApply">Aplicar</button>
+    </div>
+
+    <ul id="list"></ul>
+
+    <div class="pager">
+      <button id="prev">⬅ Anterior</button>
+      <span id="info"></span>
+      <button id="next">Siguiente ➡</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
