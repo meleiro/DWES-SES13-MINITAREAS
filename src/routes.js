@@ -5,7 +5,7 @@ const db = require("./db");
 const AppError = require("./middlewares/AppError");
 const asyncHandler = require("./middlewares/asyncHandler");
 
-// Helpers
+
 function nowISO() {
   return new Date().toISOString();
 }
@@ -46,6 +46,20 @@ function rowToTask(row) {
  *           type: array
  *           items:
  *             $ref: "#/components/schemas/Task"
+ * 
+ *      TaskStats:
+ *          type: object
+ *          properties:
+ *            total: { type: integer, example: 13   }
+ *            done: { type: integer, example: 10   }
+ *            pending: { type: integer, example: 3   }
+ *            byPriority:
+ *                type: object
+ *                properties:
+ *                  baja: { type: integer, example: 2   }
+ *                  media: { type: integer, example: 5   }
+ *                  alta: { type: integer, example: 6   }            
+ *  
  */
 
 /**
@@ -62,7 +76,7 @@ function rowToTask(row) {
  *         schema: { type: integer, example: 5 }
  *       - in: query
  *         name: done
- *         schema: { type: string, example: "false" }
+ *         schema: { type: string, example: "true" }
  *         description: "true | false"
  *       - in: query
  *         name: priority
@@ -97,6 +111,10 @@ function rowToTask(row) {
  *             schema:
  *               $ref: "#/components/schemas/Task"
  */
+
+
+
+
 router.get("/api/tasks", asyncHandler(async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit || "5", 10), 1), 50);
@@ -105,6 +123,7 @@ router.get("/api/tasks", asyncHandler(async (req, res) => {
   const where = [];
   const params = {};
 
+
   // done=true|false
   if (req.query.done === "true") {
     where.push("done = 1");
@@ -112,11 +131,14 @@ router.get("/api/tasks", asyncHandler(async (req, res) => {
     where.push("done = 0");
   }
 
+  
   // priority
   if (req.query.priority && ["baja", "media", "alta"].includes(req.query.priority)) {
     where.push("priority = @priority");
     params.priority = req.query.priority;
   }
+
+  
 
   // búsqueda
   const q = (req.query.q || "").trim();
@@ -126,6 +148,10 @@ router.get("/api/tasks", asyncHandler(async (req, res) => {
   }
 
   const whereSQL = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+  // WHERE=["DONE=1", "priority = "media""]
+
+ 
 
   const countRow = db.prepare(`SELECT COUNT(*) as c FROM tasks ${whereSQL}`).get(params);
   const count = countRow.c;
@@ -164,6 +190,63 @@ router.post("/api/tasks", asyncHandler(async (req, res) => {
   const created = db.prepare(`SELECT * FROM tasks WHERE id = ?`).get(info.lastInsertRowid);
   res.status(201).json(rowToTask(created));
 }));
+
+
+/** 
+* @openapi
+* /api/tasks/stats:
+*   get:
+*      summary: Estadísiticas de las tareas
+*      description: 
+*         Devuelve un resumen del estado de las tareas
+*      responses:
+*         200:
+*           description: OK
+*           content:
+*             application/json:
+*               schema: 
+*                 $ref: "#/components/schemas/TasksStats"
+*                   
+*/
+router.get("/api/tasks/stats", asyncHandler(async (req, res) => {
+
+  const total = db.prepare(`SELECT COUNT(*) as c FROM tasks`).get().c;
+  const done = db.prepare(`SELECT COUNT(*) as c FROM tasks WHERE done = 1`).get().c;
+  const pending = total - done;
+
+
+  const rows = db.prepare(`
+    SELECT priority, COUNT(*) as c
+    FROM tasks
+    GROUP BY priority
+    `).all();
+
+   const byPriority = { baja: 0, media: 0, alta: 0 } 
+   for (const r of rows) {
+    byPriority[r.priority] = r.c;
+   }
+
+
+   res.json({
+    total,
+    done,
+    pending,
+    byPriority
+   });
+}));
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /**
  * @openapi
@@ -223,6 +306,11 @@ router.post("/api/tasks", asyncHandler(async (req, res) => {
  *       404:
  *         description: No encontrada
  */
+
+
+
+
+
 router.get("/api/tasks/:id", asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) throw new AppError("ID inválido", 400);
@@ -232,6 +320,8 @@ router.get("/api/tasks/:id", asyncHandler(async (req, res) => {
 
   res.json(rowToTask(row));
 }));
+
+
 
 router.patch("/api/tasks/:id", asyncHandler(async (req, res) => {
   const id = Number(req.params.id);

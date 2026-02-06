@@ -102,5 +102,24 @@ el("btnCreate").onclick = async () => {
   load();
 };
 
+const statsEl = el("stats");
+
+el("btnStats").onclick = async () => {
+
+  const res = await fetch("/api/tasks/stats");
+  const data = await res.json();
+
+  statsEl.innerHTML = `
+    <b>Total:</b> ${data.total}<br>
+    <b>Hechas:</b> ${data.done}<br>
+    <b>Pendientes:</b> ${data.pending}<br>
+
+    <b>Por prioridad:</b><br>
+    Baja: ${data.byPriority.baja}<br>
+    Alta: ${data.byPriority.alta}<br>
+    Media: ${data.byPriority.media}<br>
+  `
+};
+
 // Primera carga
 load();
